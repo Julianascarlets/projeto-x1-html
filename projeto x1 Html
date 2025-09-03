@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Cadastro de Clientes</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; background: #f4f4f9; }
+    form, .cliente { background: #fff; padding: 15px; margin-bottom: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+    input, button { margin: 5px 0; padding: 8px; width: 100%; border: 1px solid #ccc; border-radius: 4px; }
+    button { background: #4CAF50; color: white; cursor: pointer; }
+    button:hover { background: #45a049; }
+    .actions button { width: auto; margin-right: 5px; background: #007BFF; }
+    .actions .delete { background: #E74C3C; }
+  </style>
+</head>
+<body>
+  <h1>Cadastro de Clientes</h1>
+  <form id="formCliente">
+    <input type="hidden" id="id">
+    <input type="text" id="nome" placeholder="Nome" required>
+    <input type="text" id="endereco" placeholder="Endereço">
+    <input type="text" id="telefone" placeholder="Telefone">
+    <input type="text" id="tipo_acesso" placeholder="Tipo de acesso">
+    <input type="text" id="objetivo" placeholder="Objetivo">
+    <input type="number" id="investimento" placeholder="Investimento">
+    <input type="text" id="perdas" placeholder="Perdas">
+    <input type="text" id="ganhos" placeholder="Ganhos">
+    <button type="submit">Salvar</button>
+  </form>
+
+  <h2>Lista de Clientes</h2>
+  <div id="listaClientes"></div>
+
+  <script>
+    const API = "http://localhost:3000/clientes";
+
+    async function listarClientes() {
+      const res = await fetch(API);
+      const clientes = await res.json();
+      const lista = document.getElementById("listaClientes");
+      lista.innerHTML = "";
+      clientes.forEach(c => {
+        const div = document.createElement("div");
+        div.className = "cliente";
+        div.innerHTML = `
+          <strong>${c.nome}</strong> | ${c.telefone} | Investimento: ${c.investimento}<br>
+          Objetivo: ${c.objetivo}<br>
+          <div class="actions">
+            <button onclick="editarCliente(${c.id})">Editar</button>
+            <button class="delete" onclick="excluirCliente(${c.id})">Excluir</button>
+          </div>
+        `;
+        lista.appendChild(div);
+      });
+    }
+
+    document.getElementById("formCliente").addEventListener("submit", async e => {
+      e.preventDefault();
+      const id = document.getElementById("id").value;
+      const cliente = {
+        nome: nome.value,
+        endereco: endereco.value,
+        telefone: telefone.value,
+        tipo_acesso: tipo_acesso.value,
+        objetivo: objetivo.value,
+        investimento: investimento.value,
+        perdas: perdas.value,
+        ganhos: ganhos.value
+      };
+
+      if (id) {
+        await fetch(`${API}/${id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cliente) });
+      } else {
+        await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cliente) });
+      }
+
+      e.target.reset();
+      document.getElementById("id").value = "";
+      listarClientes();
+    });
+
+    async function editarCliente(id) {
+      const res = await fetch(`${API}`);
+      const clientes = await res.json();
+      const c = clientes.find(x => x.id === id);
+      for (const campo in c) {
+        if (document.getElementById(campo)) {
+          document.getElementById(campo).value = c[campo];
+        }
+      }
+    }
+
+    async function excluirCliente(id) {
+      if (confirm("Tem certeza que deseja excluir?")) {
+        await fetch(`${API}/${id}`, { method: "DELETE" });
+        listarClientes();
+      }
+    }
+
+    listarClientes();
+  </script>
+</body>
+</html>
